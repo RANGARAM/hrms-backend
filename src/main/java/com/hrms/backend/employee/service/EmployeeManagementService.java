@@ -2,10 +2,12 @@ package com.hrms.backend.employee.service;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 import com.hrms.backend.employee.entity.Employee;
 import com.hrms.backend.employee.enums.EmploymentType;
 import com.hrms.backend.employee.dto.EmployeeResponse;
+import com.hrms.backend.shift.entity.Shift;
 
 public interface 	EmployeeManagementService {
 
@@ -89,4 +91,6 @@ public interface 	EmployeeManagementService {
 	void activateEmployee(Integer employeeId);
 
 	List<Employee> getManagerOptions();
+
+	Optional<Shift> getMyShift();
 }

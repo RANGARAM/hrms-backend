@@ -1,6 +1,5 @@
 package com.hrms.backend.identity.serviceImpl;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import org.slf4j.Logger;
@@ -58,8 +57,9 @@ public class SystemDataBootstrapService {
 	@Transactional
 	public void bootstrap() {
 		try {
-			List<Permission> permissions = seedPermissions();
+			seedPermissions();
 			Role superAdminRole = ensureSuperAdminRole();
+			List<Permission> permissions = permissionRepository.findAll();
 			assignPermissionsToSuperAdmin(superAdminRole, permissions);
 			User superAdminUser = ensureSuperAdminUser();
 			assignSuperAdminRole(superAdminUser, superAdminRole);
@@ -73,19 +73,15 @@ public class SystemDataBootstrapService {
 		}
 	}
 
-	private List<Permission> seedPermissions() {
-		List<Permission> permissions = new ArrayList<>();
+	private void seedPermissions() {
 		for (String permissionCode : InitialPermissionCatalog.PERMISSION_CODES) {
-			permissionRepository.findByPermissionCode(permissionCode).ifPresentOrElse(existing -> {
+			if (permissionRepository.existsByPermissionCode(permissionCode)) {
 				log.info("Permission already exists: {}", permissionCode);
-				permissions.add(existing);
-			}, () -> {
-				Permission created = permissionRepository.save(new Permission(permissionCode));
+			} else {
+				permissionRepository.save(new Permission(permissionCode));
 				log.info("Permission created: {}", permissionCode);
-				permissions.add(created);
-			});
+			}
 		}
-		return permissions;
 	}
 
 	private Role ensureSuperAdminRole() {

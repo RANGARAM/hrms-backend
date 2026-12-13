@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
+import com.hrms.backend.identity.repository.RoleRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -38,12 +39,13 @@ class PermissionServiceTest {
 	private final RolePermissionRepository rolePermissionRepository =
 			org.mockito.Mockito.mock(RolePermissionRepository.class);
 	private final RoleService roleService = org.mockito.Mockito.mock(RoleService.class);
+	private final RoleRepository roleRepository = org.mockito.Mockito.mock(RoleRepository.class);
 
 	private PermissionService permissionService;
 
 	@BeforeEach
 	void setUp() {
-		permissionService = new PermissionServiceImpl(permissionRepository, rolePermissionRepository, roleService);
+		permissionService = new PermissionServiceImpl(permissionRepository, rolePermissionRepository, roleService, roleRepository);
 	}
 
 	@Test

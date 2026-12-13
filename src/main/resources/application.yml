@@ -47,3 +47,8 @@ app:
     relay:
       url: ${HRMS_RELAY_URL:}
       secret: ${HRMS_RELAY_SECRET:}
+
+hrms:
+  attendance:
+    time-zone: Asia/Kolkata
+    working-days: MONDAY,TUESDAY,WEDNESDAY,THURSDAY,FRIDAY

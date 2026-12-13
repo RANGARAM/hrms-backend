@@ -3,6 +3,7 @@ package com.hrms.backend.employee.serviceImpl;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 import com.hrms.backend.employee.dto.EmployeeResponse;
 import com.hrms.backend.identity.entity.Role;
@@ -12,6 +13,8 @@ import com.hrms.backend.identity.enums.UserStatus;
 import com.hrms.backend.identity.service.RoleService;
 import com.hrms.backend.identity.service.UserManagementService;
 import com.hrms.backend.onboarding.repository.UserActivationTokenRepository;
+import com.hrms.backend.shift.entity.Shift;
+import com.hrms.backend.shift.repository.ShiftRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -48,6 +51,7 @@ public class EmployeeManagementServiceImpl implements EmployeeManagementService 
 	private final UserManagementService userManagementService;
 	private final RoleService roleService;
 	private final AuthorizationService authorizationService;
+	private final ShiftRepository shiftRepository;
 
 	public EmployeeManagementServiceImpl(
 			EmployeeRepository employeeRepository,
@@ -57,7 +61,8 @@ public class EmployeeManagementServiceImpl implements EmployeeManagementService 
 			UserManagementService userManagementService,
 			RoleService roleService,
 			AuthorizationService authorizationService,
-			UserActivationTokenRepository userActivationTokenRepository) {
+			UserActivationTokenRepository userActivationTokenRepository,
+			ShiftRepository shiftRepository) {
 		this.employeeRepository = employeeRepository;
 		this.departmentRepository = departmentRepository;
 		this.designationRepository = designationRepository;
@@ -66,6 +71,7 @@ public class EmployeeManagementServiceImpl implements EmployeeManagementService 
 		this.roleService = roleService;
 		this.authorizationService = authorizationService;
 		this.userActivationTokenRepository = userActivationTokenRepository;
+		this.shiftRepository = shiftRepository;
 	}
 
 	@Override
@@ -92,6 +98,7 @@ public class EmployeeManagementServiceImpl implements EmployeeManagementService 
 			throw new ResourceConflictException("An employee with this employee code already exists.");
 		}
 		validateOrganizationAssignments(departmentId, designationId, locationId);
+		validateShift(shiftId);
 		validateManager(managerId, null);
 
 		Employee employee = new Employee(
@@ -203,6 +210,7 @@ public class EmployeeManagementServiceImpl implements EmployeeManagementService 
 			throw new ResourceConflictException("An employee with this employee code already exists.");
 		}
 		validateOrganizationAssignments(departmentId, designationId, locationId);
+		validateShift(shiftId);
 		validateManager(managerId, employeeId);
 
 		employee.setEmployeeCode(normalizedCode);
@@ -421,6 +429,26 @@ public class EmployeeManagementServiceImpl implements EmployeeManagementService 
 				.toList();
 	}
 
+	@Override
+	@Transactional(readOnly = true)
+	public Optional<Shift> getMyShift() {
+
+		Employee employee = getMyProfile();
+
+		Integer shiftId = employee.getShiftId();
+
+		if (shiftId == null) {
+			return Optional.empty();
+		}
+
+		Shift shift = shiftRepository.findById(shiftId)
+				.orElseThrow(() -> new ResourceNotFoundException(
+						"Assigned shift was not found."
+				));
+
+		return Optional.of(shift);
+	}
+
 	private Employee requireEmployee(Integer employeeId) {
 		if (employeeId == null) {
 			throw new InvalidRequestException("Employee id is required.");
@@ -510,6 +538,20 @@ public class EmployeeManagementServiceImpl implements EmployeeManagementService 
 	private void requireJoiningDate(LocalDate joiningDate) {
 		if (joiningDate == null) {
 			throw new InvalidRequestException("Joining date is required.");
+		}
+	}
+
+	private void validateShift(Integer shiftId) {
+		if (shiftId == null) {
+			return;
+		}
+		if (shiftId <= 0) {
+			throw new InvalidRequestException("A valid shift ID is required.");
+		}
+		if (!shiftRepository.existsById(shiftId)) {
+			throw new ResourceNotFoundException(
+					"Shift was not found."
+			);
 		}
 	}
 }

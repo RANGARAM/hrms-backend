@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
+import com.hrms.backend.identity.repository.RoleRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -32,26 +33,39 @@ public class PermissionServiceImpl implements PermissionService {
 	private final PermissionRepository permissionRepository;
 	private final RolePermissionRepository rolePermissionRepository;
 	private final RoleService roleService;
+	private final RoleRepository roleRepository;
 
 	public PermissionServiceImpl(
 			PermissionRepository permissionRepository,
 			RolePermissionRepository rolePermissionRepository,
-			RoleService roleService) {
+			RoleService roleService,
+			RoleRepository roleRepository) {
 		this.permissionRepository = permissionRepository;
 		this.rolePermissionRepository = rolePermissionRepository;
 		this.roleService = roleService;
+		this.roleRepository = roleRepository;
 	}
 
 	@Override
 	@Transactional
 	public Permission createPermission(String permissionCode) {
 		String normalizedCode = normalizePermissionCode(permissionCode);
+
 		if (permissionRepository.existsByPermissionCode(normalizedCode)) {
 			throw new ResourceConflictException("A permission with this code already exists.");
 		}
+
+		Role superAdminRole = roleRepository
+				.findByRoleName(RoleName.SUPER_ADMIN)
+				.orElseThrow(() -> new ResourceNotFoundException(
+						"SUPER_ADMIN role was not found."
+				));
+
 		Permission permission = new Permission(normalizedCode);
 		permission.setUpdatedAt(Instant.now());
-		return permissionRepository.save(permission);
+		Permission savedPermission = permissionRepository.save(permission);
+		rolePermissionRepository.save(new RolePermission(superAdminRole, savedPermission));
+		return savedPermission;
 	}
 
 	@Override
@@ -81,10 +95,28 @@ public class PermissionServiceImpl implements PermissionService {
 		if (InitialPermissionCatalog.PERMISSION_CODES.contains(permission.getPermissionCode())) {
 			throw new ResourceConflictException("System-defined permissions cannot be deleted.");
 		}
-		if (!rolePermissionRepository.findByPermission_PermissionId(permissionId).isEmpty()) {
+
+		// Retrieve all role assignments
+		List<RolePermission> assignments = rolePermissionRepository
+				.findByPermission_PermissionId(permissionId);
+
+		// Check whether the permission is assigned to any other role
+		boolean assignedToOtherRoles = assignments.stream()
+				.anyMatch(assignment ->
+						assignment.getRole().getRoleName() != RoleName.SUPER_ADMIN
+				);
+
+		if (assignedToOtherRoles) {
 			throw new ResourceConflictException(
-					"Permission cannot be deleted while it is assigned to one or more roles.");
+					"Permission cannot be deleted while it is assigned "
+					+ "to roles other than SUPER_ADMIN."
+			);
 		}
+
+		// Remove SUPER_ADMIN permission mappings
+		rolePermissionRepository.deleteAll(assignments);
+
+		// Delete the permission
 		permissionRepository.delete(permission);
 	}
 

@@ -30,4 +30,6 @@ public interface EmployeeRepository extends JpaRepository<Employee, Integer> {
 	List<Employee> findByStatusOrderByEmployeeCodeAsc(EmployeeStatus status);
 
 	List<Employee> findByManagerIdAndStatusIn(Integer managerId, Collection<EmployeeStatus> statuses);
+
+	boolean existsByShiftId(Integer shiftId);
 }

@@ -30,7 +30,12 @@ public final class InitialPermissionCatalog {
 			"LOCATION_CREATE",
 			"LOCATION_VIEW",
 			"LOCATION_UPDATE",
-			"LOCATION_DELETE");
+			"LOCATION_DELETE",
+			"SHIFT_CREATE",
+			"SHIFT_VIEW",
+			"SHIFT_UPDATE",
+			"SHIFT_DELETE"
+	);
 
 	private InitialPermissionCatalog() {
 	}

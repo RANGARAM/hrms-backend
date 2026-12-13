@@ -3,6 +3,7 @@ package com.hrms.backend.employee.controller;
 import java.util.List;
 
 import com.hrms.backend.employee.dto.*;
+import com.hrms.backend.shift.dto.ShiftResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -144,6 +145,23 @@ public class EmployeeManagementController {
 	@GetMapping("/employees/me/team/{employeeId}")
 	public EmployeeResponse getMyTeamMember(@PathVariable Integer employeeId) {
 		return toResponse(employeeManagementService.getMyTeamMember(employeeId));
+	}
+
+	@GetMapping("/employees/me/shift")
+	public ResponseEntity<ShiftResponse> getMyShift() {
+		return employeeManagementService.getMyShift()
+				.map(shift -> ResponseEntity.ok(
+						new ShiftResponse(
+								shift.getShiftId(),
+								shift.getShiftName(),
+								shift.getStartTime(),
+								shift.getEndTime(),
+								shift.getGraceMinutes(),
+								shift.getCreatedAt(),
+								shift.getUpdatedAt()
+						)
+				))
+				.orElseGet(() -> ResponseEntity.noContent().build());
 	}
 
 	private EmployeeResponse toResponse(Employee employee) {
