@@ -14,6 +14,9 @@ import com.hrms.backend.holiday.repository.HolidayRepository;
 import com.hrms.backend.shift.entity.Shift;
 import com.hrms.backend.shift.repository.ShiftRepository;
 
+import com.hrms.backend.leave.enums.LeaveStatus;
+import com.hrms.backend.leave.repository.LeaveRequestRepository;
+
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 
@@ -40,6 +43,8 @@ public class AttendanceAbsenceServiceImpl
 
     private final AttendanceRepository attendanceRepository;
 
+    private final LeaveRequestRepository leaveRequestRepository;
+
     private final EntityManager entityManager;
 
     private final HolidayRepository holidayRepository;
@@ -61,7 +66,8 @@ public class AttendanceAbsenceServiceImpl
             @Value("${hrms.attendance.working-days}")
             String workingDays,
             @Value("${hrms.attendance.time-zone:Asia/Kolkata}")
-            String timeZone) {
+            String timeZone,
+            LeaveRequestRepository leaveRequestRepository) {
 
         this.attendanceRepository = attendanceRepository;
         this.entityManager = entityManager;
@@ -75,6 +81,7 @@ public class AttendanceAbsenceServiceImpl
                 .map(String::trim)
                 .map(DayOfWeek::valueOf)
                 .collect(Collectors.toUnmodifiableSet());
+        this.leaveRequestRepository = leaveRequestRepository;
     }
 
     @Override
@@ -253,7 +260,19 @@ public class AttendanceAbsenceServiceImpl
         attendance.setCheckIn(null);
         attendance.setCheckOut(null);
 
-        attendance.setStatus(AttendanceStatus.ABSENT);
+        boolean approvedLeave = leaveRequestRepository
+                .existsByEmployeeIdAndStatusAndStartDateLessThanEqualAndEndDateGreaterThanEqual(
+                        employeeId,
+                        LeaveStatus.APPROVED,
+                        attendanceDate,
+                        attendanceDate
+                );
+
+        attendance.setStatus(
+                approvedLeave
+                        ? AttendanceStatus.ON_LEAVE
+                        : AttendanceStatus.ABSENT
+        );
 
         attendance.setWorkedMinutes(0);
         attendance.setLateMinutes(0);

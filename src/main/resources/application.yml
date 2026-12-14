@@ -52,3 +52,6 @@ hrms:
   attendance:
     time-zone: Asia/Kolkata
     working-days: MONDAY,TUESDAY,WEDNESDAY,THURSDAY,FRIDAY
+
+  payroll:
+    company-name: StringStack

@@ -212,6 +212,10 @@ public class EmployeeManagementServiceImpl implements EmployeeManagementService 
 		validateOrganizationAssignments(departmentId, designationId, locationId);
 		validateShift(shiftId);
 		validateManager(managerId, employeeId);
+		Employee currentEmployee = requireCurrentEmployee();
+		if (currentEmployee.getEmployeeId().equals(employeeId)) {
+			throw new InvalidRequestException("He Can not update him self");
+		}
 
 		employee.setEmployeeCode(normalizedCode);
 		employee.setFirstName(normalizedFirstName);
