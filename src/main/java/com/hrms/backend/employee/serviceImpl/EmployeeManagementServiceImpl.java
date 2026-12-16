@@ -3,8 +3,11 @@ package com.hrms.backend.employee.serviceImpl;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
+import com.hrms.backend.common.dto.PaginationRequestDto;
+import com.hrms.backend.common.util.PaginationUtils;
 import com.hrms.backend.employee.dto.EmployeeResponse;
 import com.hrms.backend.identity.entity.Role;
 import com.hrms.backend.identity.entity.User;
@@ -15,6 +18,9 @@ import com.hrms.backend.identity.service.UserManagementService;
 import com.hrms.backend.onboarding.repository.UserActivationTokenRepository;
 import com.hrms.backend.shift.entity.Shift;
 import com.hrms.backend.shift.repository.ShiftRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -184,6 +190,8 @@ public class EmployeeManagementServiceImpl implements EmployeeManagementService 
 		return employeeRepository.findByManagerIdOrderByEmployeeCodeAsc(managerId);
 	}
 
+
+
 	@Override
 	@Transactional
 	public Employee updateEmployee(
@@ -341,6 +349,26 @@ public class EmployeeManagementServiceImpl implements EmployeeManagementService 
 		return employeeRepository.save(employee);
 	}
 
+    @Override
+    @Transactional(readOnly = true)
+    public Page<Employee> getMyTeamPaginated(PaginationRequestDto paginationRequest) {
+        authorizationService.requirePermission("TEAM_VIEW");
+        Employee currentEmployee = requireCurrentEmployee();
+        Pageable pageable = PaginationUtils.createPageable(paginationRequest,
+                Sort.by(Sort.Direction.ASC, "employeeCode"));
+        return employeeRepository.findByManagerId(currentEmployee.getEmployeeId(), pageable);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<Employee> getEmployeesByManagerPaginated(Integer managerId,
+            PaginationRequestDto paginationRequest) {
+        requireEmployee(managerId);
+        Pageable pageable = PaginationUtils.createPageable(paginationRequest,
+                Sort.by(Sort.Direction.ASC, "employeeCode"));
+        return employeeRepository.findByManagerId(managerId, pageable);
+    }
+
 	@Override
 	@Transactional(readOnly = true)
 	public List<Employee> getMyTeam() {
@@ -451,6 +479,33 @@ public class EmployeeManagementServiceImpl implements EmployeeManagementService 
 				));
 
 		return Optional.of(shift);
+	}
+
+	@Override
+	@Transactional
+	public Page<Employee> getEmployeesPaginated(PaginationRequestDto paginationRequest, String search, EmployeeStatus status) {
+		Pageable pageable = PaginationUtils.createPageable(
+				paginationRequest,
+				Sort.by(Sort.Direction.ASC, "employeeCode")
+		);
+
+		String normalizedSearch = search == null
+				? ""
+				: search.trim().toLowerCase(Locale.ROOT);
+
+		String searchPattern = "%"
+				+ normalizedSearch
+				.replace("!", "!!")
+				.replace("%", "!%")
+				.replace("_", "!_")
+				+ "%";
+
+		return employeeRepository.findEmployeesPaginated(
+				searchPattern,
+				status,
+				pageable
+		);
+
 	}
 
 	private Employee requireEmployee(Integer employeeId) {

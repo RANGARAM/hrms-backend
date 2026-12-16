@@ -1,5 +1,8 @@
 package com.hrms.backend.attendance.service;
 
+import com.hrms.backend.common.dto.PaginationRequestDto;
+import org.springframework.data.domain.Page;
+
 import java.time.LocalDate;
 import java.util.List;
 
@@ -21,4 +24,11 @@ public interface AttendanceService {
             LocalDate from,
             LocalDate to
     );
+
+    Page<AttendanceResponse> getMyAttendancePaginated(LocalDate from,
+            LocalDate to, PaginationRequestDto paginationRequest);
+
+    Page<AttendanceResponse> getEmployeeAttendancePaginated(Integer employeeId,
+            LocalDate from,
+            LocalDate to, PaginationRequestDto paginationRequest);
 }

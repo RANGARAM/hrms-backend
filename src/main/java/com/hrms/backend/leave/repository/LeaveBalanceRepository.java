@@ -1,5 +1,8 @@
 package com.hrms.backend.leave.repository;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+
 import com.hrms.backend.leave.entity.LeaveBalance;
 import org.springframework.data.jpa.repository.JpaRepository;
 
@@ -21,4 +24,6 @@ public interface LeaveBalanceRepository
             Integer employeeId,
             Integer balanceYear
     );
+
+    Page<LeaveBalance> findByEmployeeIdAndBalanceYearOrderByLeaveType_LeaveNameAsc(Integer employeeId, Integer balanceYear, Pageable pageable);
 }

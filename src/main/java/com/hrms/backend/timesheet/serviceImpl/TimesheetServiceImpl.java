@@ -1,5 +1,11 @@
 package com.hrms.backend.timesheet.serviceImpl;
 
+import com.hrms.backend.common.dto.PaginationRequestDto;
+import com.hrms.backend.common.util.PaginationUtils;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+
 import com.hrms.backend.attendance.entity.AttendanceRecord;
 import com.hrms.backend.attendance.enums.AttendanceStatus;
 import com.hrms.backend.attendance.repository.AttendanceRepository;
@@ -579,5 +585,44 @@ public class TimesheetServiceImpl implements TimesheetService {
 
                 timesheet.getUpdatedAt()
         );
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<TimesheetResponse> getMyTimesheetsPaginated(PaginationRequestDto paginationRequest) {
+
+        authorizationService.requirePermission(
+                "TIMESHEET_VIEW_SELF"
+        );
+
+        Employee employee = requireCurrentEmployee(false);
+
+        Pageable pageable = PaginationUtils.createPageable(paginationRequest, Sort.by(Sort.Direction.ASC, "timesheetId"));
+
+        return timesheetRepository
+                .findByAttendance_EmployeeIdOrderByAttendance_AttendanceDateDesc(
+                        employee.getEmployeeId(), pageable
+                )
+                .map(this::toResponse);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<TimesheetResponse> getPendingTeamTimesheetsPaginated(PaginationRequestDto paginationRequest) {
+
+        authorizationService.requirePermission(
+                "TIMESHEET_REVIEW_TEAM"
+        );
+
+        Employee manager = requireCurrentEmployee(false);
+
+        Pageable pageable = PaginationUtils.createPageable(paginationRequest, Sort.unsorted());
+
+        return timesheetRepository
+                .findTeamTimesheetsByStatus(
+                        manager.getEmployeeId(),
+                        TimesheetStatus.PENDING, pageable
+                )
+                .map(this::toResponse);
     }
 }

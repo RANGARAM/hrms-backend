@@ -1,5 +1,8 @@
 package com.hrms.backend.attendance.repository;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+
 import com.hrms.backend.attendance.entity.AttendanceRecord;
 import com.hrms.backend.attendance.enums.AttendanceStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -38,4 +41,8 @@ public interface AttendanceRepository extends JpaRepository<AttendanceRecord, In
             @Param("status") AttendanceStatus status,
             @Param("cutoff")Instant cutoff
             );
+
+    Page<AttendanceRecord> findByEmployeeIdOrderByAttendanceDateDesc(Integer employeeId, Pageable pageable);
+
+    Page<AttendanceRecord> findByEmployeeIdAndAttendanceDateBetweenOrderByAttendanceDateDesc(Integer employeeId, LocalDate from, LocalDate to, Pageable pageable);
 }

@@ -4,10 +4,13 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
+import com.hrms.backend.common.dto.PaginationRequestDto;
 import com.hrms.backend.employee.entity.Employee;
+import com.hrms.backend.employee.enums.EmployeeStatus;
 import com.hrms.backend.employee.enums.EmploymentType;
 import com.hrms.backend.employee.dto.EmployeeResponse;
 import com.hrms.backend.shift.entity.Shift;
+import org.springframework.data.domain.Page;
 
 public interface 	EmployeeManagementService {
 
@@ -84,6 +87,11 @@ public interface 	EmployeeManagementService {
 
 	Employee updateMyProfile(String phone);
 
+    Page<Employee> getMyTeamPaginated(PaginationRequestDto paginationRequest);
+
+    Page<Employee> getEmployeesByManagerPaginated(Integer managerId,
+            PaginationRequestDto paginationRequest);
+
 	List<Employee> getMyTeam();
 
 	Employee getMyTeamMember(Integer employeeId);
@@ -93,4 +101,10 @@ public interface 	EmployeeManagementService {
 	List<Employee> getManagerOptions();
 
 	Optional<Shift> getMyShift();
+
+	Page<Employee> getEmployeesPaginated(
+			PaginationRequestDto paginationRequest,
+			String search,
+			EmployeeStatus status
+	);
 }

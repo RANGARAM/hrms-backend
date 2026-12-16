@@ -1,5 +1,11 @@
 package com.hrms.backend.attendance.serviceImpl;
 
+import com.hrms.backend.common.dto.PaginationRequestDto;
+import com.hrms.backend.common.util.PaginationUtils;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+
 import com.hrms.backend.attendance.dto.AttendanceResponse;
 import com.hrms.backend.attendance.entity.AttendanceRecord;
 import com.hrms.backend.attendance.enums.AttendanceStatus;
@@ -738,5 +744,119 @@ public class AttendanceServiceImpl implements AttendanceService {
 
                 attendance.getUpdatedAt()
         );
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<AttendanceResponse> getMyAttendancePaginated(
+            LocalDate from,
+            LocalDate to, PaginationRequestDto paginationRequest) {
+
+        authorizationService.requirePermission(
+                "ATTENDANCE_VIEW_SELF"
+        );
+
+        Employee employee =
+                requireCurrentEmployee(false);
+
+        return getAttendanceRecordsPaginated(
+                employee.getEmployeeId(),
+                from,
+                to, paginationRequest
+        );
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<AttendanceResponse> getEmployeeAttendancePaginated(
+            Integer employeeId,
+            LocalDate from,
+            LocalDate to, PaginationRequestDto paginationRequest) {
+
+        boolean canViewAll =
+                authorizationService.hasPermission(
+                        "ATTENDANCE_VIEW_ALL"
+                );
+
+        boolean canViewTeam =
+                authorizationService.hasPermission(
+                        "ATTENDANCE_VIEW_TEAM"
+                );
+
+        if (!canViewAll && !canViewTeam) {
+
+            throw new AccessDeniedException(
+                    "You do not have permission "
+                            + "to view employee attendance."
+            );
+        }
+
+        if (employeeId == null || employeeId <= 0) {
+
+            throw new InvalidRequestException(
+                    "A valid employee ID is required."
+            );
+        }
+
+        Employee employee = employeeRepository
+                .findById(employeeId)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "Employee was not found."
+                        )
+                );
+
+        if (!canViewAll) {
+
+            Employee currentEmployee =
+                    requireCurrentEmployee(false);
+
+            if (!currentEmployee.getEmployeeId()
+                    .equals(employee.getManagerId())) {
+
+                throw new AccessDeniedException(
+                        "The selected employee "
+                                + "does not belong to your team."
+                );
+            }
+        }
+
+        return getAttendanceRecordsPaginated(
+                employeeId,
+                from,
+                to, paginationRequest
+        );
+    }
+
+    private Page<AttendanceResponse> getAttendanceRecordsPaginated(
+            Integer employeeId,
+            LocalDate from,
+            LocalDate to, PaginationRequestDto paginationRequest) {
+
+        validateDateRange(from, to);
+
+        Pageable pageable = PaginationUtils.createPageable(paginationRequest,
+                Sort.by(Sort.Direction.ASC, "attendanceId"));
+        Page<AttendanceRecord> records;
+
+        if (from == null) {
+
+            records = attendanceRepository
+                    .findByEmployeeIdOrderByAttendanceDateDesc(
+                            employeeId, pageable
+                    );
+
+        } else {
+
+            records = attendanceRepository
+                    .findByEmployeeIdAndAttendanceDateBetweenOrderByAttendanceDateDesc(
+                            employeeId,
+                            from,
+                            to, pageable
+                    );
+        }
+
+        return records
+                .map(this::toResponse);
     }
 }

@@ -1,5 +1,12 @@
 package com.hrms.backend.payroll.serviceImpl;
 
+import com.hrms.backend.common.dto.PaginationRequestDto;
+import com.hrms.backend.common.util.PaginationUtils;
+import com.hrms.backend.common.util.PaginationSearchUtils;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+
 import com.hrms.backend.attendance.entity.AttendanceRecord;
 import com.hrms.backend.attendance.enums.AttendanceStatus;
 import com.hrms.backend.attendance.repository.AttendanceRepository;
@@ -1570,5 +1577,69 @@ public class PayrollServiceImpl implements PayrollService {
 
                 payroll.getUpdatedAt()
         );
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<PayrollResponse> getMonthlyPayrollPaginated(
+            LocalDate payrollMonth,
+            PayrollStatus status, PaginationRequestDto paginationRequest, String search) {
+
+        authorizationService.requirePermission(
+                "PAYROLL_VIEW_ALL"
+        );
+
+        LocalDate normalizedMonth =
+                normalizePayrollMonth(payrollMonth);
+
+        Pageable pageable = PaginationUtils.createPageable(paginationRequest, Sort.by(Sort.Direction.ASC, "employeeId", "payrollId"));
+
+        return payrollRecordRepository.searchPaginated(normalizedMonth, status,
+                PaginationSearchUtils.containsPattern(search),
+                authorizationService.hasPermission("EMPLOYEE_VIEW"), pageable)
+                .map(this::toResponse);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<PayrollResponse> getEmployeePayrollHistoryPaginated(
+            Integer employeeId, PaginationRequestDto paginationRequest) {
+
+        authorizationService.requirePermission(
+                "PAYROLL_VIEW_ALL"
+        );
+
+        requireEmployeeById(employeeId);
+
+        Pageable pageable = PaginationUtils.createPageable(paginationRequest, Sort.by(Sort.Direction.ASC, "payrollId"));
+
+        return payrollRecordRepository
+                .findByEmployeeIdOrderByPayrollMonthDesc(
+                        employeeId, pageable
+                )
+                .map(this::toResponse);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<PayrollResponse> getMyPayrollHistoryPaginated(PaginationRequestDto paginationRequest) {
+
+        authorizationService.requirePermission(
+                "PAYROLL_VIEW_SELF"
+        );
+
+        Employee employee = requireCurrentEmployee();
+
+        Pageable pageable = PaginationUtils.createPageable(paginationRequest, Sort.by(Sort.Direction.ASC, "payrollId"));
+
+        return payrollRecordRepository
+                .findByEmployeeIdAndStatusInOrderByPayrollMonthDesc(
+                        employee.getEmployeeId(),
+                        List.of(
+                                PayrollStatus.PROCESSED,
+                                PayrollStatus.PAID
+                        ), pageable
+                )
+                .map(this::toResponse);
     }
 }

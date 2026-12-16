@@ -1,5 +1,9 @@
 package com.hrms.backend.leave.controller;
 
+import com.hrms.backend.common.dto.PaginationRequestDto;
+import com.hrms.backend.common.dto.PaginationResponseDto;
+import com.hrms.backend.common.util.PaginationUtils;
+
 import com.hrms.backend.leave.dto.LeaveBalanceCreateRequest;
 import com.hrms.backend.leave.dto.LeaveBalanceUpdateRequest;
 import com.hrms.backend.leave.dto.LeaveBalanceResponse;
@@ -70,5 +74,29 @@ public class LeaveBalanceController {
                         balanceYear
                 )
         );
+    }
+
+    @GetMapping("/employees/{employeeId}/leave-balances/paginated")
+    public ResponseEntity<PaginationResponseDto<LeaveBalanceResponse>> getEmployeeLeaveBalancesPaginated(
+            @PathVariable Integer employeeId,
+            @RequestParam Integer balanceYear, @ModelAttribute PaginationRequestDto paginationRequest) {
+
+        return ResponseEntity.ok(PaginationUtils.toResponse(
+                leaveBalanceService.getEmployeeLeaveBalancesPaginated(
+                        employeeId,
+                        balanceYear, paginationRequest
+                )
+        ));
+    }
+
+    @GetMapping("/leave-balances/me/paginated")
+    public ResponseEntity<PaginationResponseDto<LeaveBalanceResponse>> getMyLeaveBalancesPaginated(
+            @RequestParam Integer balanceYear, @ModelAttribute PaginationRequestDto paginationRequest) {
+
+        return ResponseEntity.ok(PaginationUtils.toResponse(
+                leaveBalanceService.getMyLeaveBalancesPaginated(
+                        balanceYear, paginationRequest
+                )
+        ));
     }
 }

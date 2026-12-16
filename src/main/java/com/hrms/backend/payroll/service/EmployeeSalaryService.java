@@ -1,5 +1,8 @@
 package com.hrms.backend.payroll.service;
 
+import com.hrms.backend.common.dto.PaginationRequestDto;
+import org.springframework.data.domain.Page;
+
 import com.hrms.backend.payroll.dto.EmployeeSalaryCreateRequest;
 import com.hrms.backend.payroll.dto.EmployeeSalaryUpdateRequest;
 import com.hrms.backend.payroll.dto.EmployeeSalaryResponse;
@@ -24,4 +27,6 @@ public interface EmployeeSalaryService {
     List<EmployeeSalaryResponse> getAllSalaries();
 
     EmployeeSalaryResponse getMySalary();
+
+    Page<EmployeeSalaryResponse> getAllSalariesPaginated(PaginationRequestDto paginationRequest, String search);
 }

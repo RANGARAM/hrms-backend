@@ -1,5 +1,9 @@
 package com.hrms.backend.attendance.controller;
 
+import com.hrms.backend.common.dto.PaginationRequestDto;
+import com.hrms.backend.common.dto.PaginationResponseDto;
+import com.hrms.backend.common.util.PaginationUtils;
+
 import java.time.LocalDate;
 import java.util.List;
 
@@ -73,5 +77,41 @@ public class AttendanceController {
                         employeeId, from, to
                 )
         );
+    }
+
+    @GetMapping("/attendance/me/paginated")
+    public ResponseEntity<PaginationResponseDto<AttendanceResponse>> getMyAttendancePaginated(
+
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+            LocalDate from,
+
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+            LocalDate to, @ModelAttribute PaginationRequestDto paginationRequest) {
+
+        return ResponseEntity.ok(PaginationUtils.toResponse(
+                attendanceService.getMyAttendancePaginated(from, to, paginationRequest)
+        ));
+    }
+
+    @GetMapping("/employees/{employeeId}/attendance/paginated")
+    public ResponseEntity<PaginationResponseDto<AttendanceResponse>> getEmployeeAttendancePaginated(
+
+            @PathVariable Integer employeeId,
+
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+            LocalDate from,
+
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+            LocalDate to, @ModelAttribute PaginationRequestDto paginationRequest) {
+
+        return ResponseEntity.ok(PaginationUtils.toResponse(
+                attendanceService.getEmployeeAttendancePaginated(
+                        employeeId, from, to, paginationRequest
+                )
+        ));
     }
 }

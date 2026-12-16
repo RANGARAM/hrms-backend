@@ -1,5 +1,9 @@
 package com.hrms.backend.timesheet.controller;
 
+import com.hrms.backend.common.dto.PaginationRequestDto;
+import com.hrms.backend.common.dto.PaginationResponseDto;
+import com.hrms.backend.common.util.PaginationUtils;
+
 import com.hrms.backend.timesheet.dto.TimesheetSubmitRequest;
 import com.hrms.backend.timesheet.dto.TimesheetReviewRequest;
 import com.hrms.backend.timesheet.dto.TimesheetResponse;
@@ -78,5 +82,21 @@ public class TimesheetController {
                         request.reviewRemarks()
                 )
         );
+    }
+
+    @GetMapping("/timesheets/me/paginated")
+    public ResponseEntity<PaginationResponseDto<TimesheetResponse>> getMyTimesheetsPaginated(@ModelAttribute PaginationRequestDto paginationRequest) {
+
+        return ResponseEntity.ok(PaginationUtils.toResponse(
+                timesheetService.getMyTimesheetsPaginated(paginationRequest)
+        ));
+    }
+
+    @GetMapping("/manager/timesheets/pending/paginated")
+    public ResponseEntity<PaginationResponseDto<TimesheetResponse>> getPendingTeamTimesheetsPaginated(@ModelAttribute PaginationRequestDto paginationRequest) {
+
+        return ResponseEntity.ok(PaginationUtils.toResponse(
+                timesheetService.getPendingTeamTimesheetsPaginated(paginationRequest)
+        ));
     }
 }

@@ -1,5 +1,9 @@
 package com.hrms.backend.leave.controller;
 
+import com.hrms.backend.common.dto.PaginationRequestDto;
+import com.hrms.backend.common.dto.PaginationResponseDto;
+import com.hrms.backend.common.util.PaginationUtils;
+
 import com.hrms.backend.leave.dto.LeaveApplyRequest;
 import com.hrms.backend.leave.dto.LeaveReviewRequest;
 import com.hrms.backend.leave.dto.LeaveRequestResponse;
@@ -92,5 +96,21 @@ public class LeaveRequestController {
                         leaveRequestId
                 )
         );
+    }
+
+    @GetMapping("/leave-requests/me/paginated")
+    public ResponseEntity<PaginationResponseDto<LeaveRequestResponse>> getMyLeaveRequestsPaginated(@ModelAttribute PaginationRequestDto paginationRequest) {
+
+        return ResponseEntity.ok(PaginationUtils.toResponse(
+                leaveRequestService.getMyLeaveRequestsPaginated(paginationRequest)
+        ));
+    }
+
+    @GetMapping("/manager/leave-requests/pending/paginated")
+    public ResponseEntity<PaginationResponseDto<LeaveRequestResponse>> getPendingTeamLeaveRequestsPaginated(@ModelAttribute PaginationRequestDto paginationRequest) {
+
+        return ResponseEntity.ok(PaginationUtils.toResponse(
+                leaveRequestService.getPendingTeamLeaveRequestsPaginated(paginationRequest)
+        ));
     }
 }

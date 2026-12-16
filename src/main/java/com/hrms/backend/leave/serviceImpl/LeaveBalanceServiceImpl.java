@@ -1,5 +1,11 @@
 package com.hrms.backend.leave.serviceImpl;
 
+import com.hrms.backend.common.dto.PaginationRequestDto;
+import com.hrms.backend.common.util.PaginationUtils;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+
 import com.hrms.backend.common.exception.InvalidRequestException;
 import com.hrms.backend.common.exception.ResourceConflictException;
 import com.hrms.backend.common.exception.ResourceNotFoundException;
@@ -437,5 +443,52 @@ public class LeaveBalanceServiceImpl implements LeaveBalanceService {
 
                 leaveBalance.getUpdatedAt()
         );
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<LeaveBalanceResponse> getEmployeeLeaveBalancesPaginated(
+            Integer employeeId,
+            Integer balanceYear, PaginationRequestDto paginationRequest) {
+
+        authorizationService.requirePermission(
+                "LEAVE_BALANCE_VIEW_ALL"
+        );
+
+        validateBalanceYear(balanceYear);
+
+        requireEmployeeById(employeeId);
+
+        Pageable pageable = PaginationUtils.createPageable(paginationRequest, Sort.by(Sort.Direction.ASC, "balanceId"));
+
+        return leaveBalanceRepository
+                .findByEmployeeIdAndBalanceYearOrderByLeaveType_LeaveNameAsc(
+                        employeeId,
+                        balanceYear, pageable
+                )
+                .map(this::toResponse);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<LeaveBalanceResponse> getMyLeaveBalancesPaginated(
+            Integer balanceYear, PaginationRequestDto paginationRequest) {
+
+        authorizationService.requirePermission(
+                "LEAVE_BALANCE_VIEW_SELF"
+        );
+
+        validateBalanceYear(balanceYear);
+
+        Employee employee = requireCurrentEmployee();
+
+        Pageable pageable = PaginationUtils.createPageable(paginationRequest, Sort.by(Sort.Direction.ASC, "balanceId"));
+
+        return leaveBalanceRepository
+                .findByEmployeeIdAndBalanceYearOrderByLeaveType_LeaveNameAsc(
+                        employee.getEmployeeId(),
+                        balanceYear, pageable
+                )
+                .map(this::toResponse);
     }
 }

@@ -1,20 +1,19 @@
 package com.hrms.backend.employee.controller;
 
 import java.util.List;
+import java.util.Locale;
 
+import com.hrms.backend.common.dto.PaginationRequestDto;
+import com.hrms.backend.common.dto.PaginationResponseDto;
+import com.hrms.backend.common.exception.InvalidRequestException;
+import com.hrms.backend.common.util.PaginationUtils;
 import com.hrms.backend.employee.dto.*;
+import com.hrms.backend.employee.enums.EmployeeStatus;
 import com.hrms.backend.shift.dto.ShiftResponse;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PatchMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.ResponseStatus;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import com.hrms.backend.employee.entity.Employee;
 import com.hrms.backend.employee.service.EmployeeManagementService;
 import com.hrms.backend.identity.service.AuthorizationService;
@@ -84,6 +83,44 @@ public class EmployeeManagementController {
 				.toList();
 	}
 
+	@GetMapping("/employees/paginated")
+	public PaginationResponseDto<EmployeeResponse> getEmployeesPaginated(
+			@ModelAttribute PaginationRequestDto paginationRequest,
+			@RequestParam(defaultValue = "") String search,
+			@RequestParam(defaultValue = "") String status
+	) {
+
+		authorizationService.requirePermission(
+				EMPLOYEE_VIEW_PERMISSION
+		);
+
+		EmployeeStatus employeeStatus = null;
+
+		if (!status.isBlank()) {
+			try {
+				employeeStatus = EmployeeStatus.valueOf(
+						status.trim().toUpperCase(Locale.ROOT)
+				);
+			} catch (IllegalArgumentException exception) {
+				throw new InvalidRequestException(
+						"Invalid employee status."
+				);
+			}
+		}
+
+		Page<Employee> employees =
+				employeeManagementService.getEmployeesPaginated(
+						paginationRequest,
+						search,
+						employeeStatus
+				);
+
+		Page<EmployeeResponse> response =
+				employees.map(this::toResponse);
+
+		return PaginationUtils.toResponse(response);
+	}
+
 	@PutMapping("/employees/{employeeId}")
 	public EmployeeResponse updateEmployee(
 			@PathVariable Integer employeeId,
@@ -126,6 +163,21 @@ public class EmployeeManagementController {
 	public EmployeeResponse updateMyProfile(@Valid @RequestBody EmployeeSelfUpdateRequest request) {
 		return toResponse(employeeManagementService.updateMyProfile(request.getPhone()));
 	}
+
+    @GetMapping("/employees/me/team/paginated")
+    public PaginationResponseDto<EmployeeResponse> getMyTeamPaginated(
+            @ModelAttribute PaginationRequestDto paginationRequest) {
+        return PaginationUtils.toResponse(employeeManagementService.getMyTeamPaginated(
+                paginationRequest).map(this::toResponse));
+    }
+
+    @GetMapping("/managers/{managerId}/employees/paginated")
+    public PaginationResponseDto<EmployeeResponse> getEmployeesByManagerPaginated(
+            @PathVariable Integer managerId, @ModelAttribute PaginationRequestDto paginationRequest) {
+        authorizationService.requirePermission(EMPLOYEE_VIEW_PERMISSION);
+        return PaginationUtils.toResponse(employeeManagementService.getEmployeesByManagerPaginated(
+                managerId, paginationRequest).map(this::toResponse));
+    }
 
 	@GetMapping("/employees/me/team")
 	public List<EmployeeResponse> getMyTeam() {

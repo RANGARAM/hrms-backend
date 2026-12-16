@@ -1,5 +1,8 @@
 package com.hrms.backend.payroll.service;
 
+import com.hrms.backend.common.dto.PaginationRequestDto;
+import org.springframework.data.domain.Page;
+
 import com.hrms.backend.payroll.dto.PayrollGenerateRequest;
 import com.hrms.backend.payroll.dto.PayrollResponse;
 import com.hrms.backend.payroll.enums.PayrollStatus;
@@ -35,4 +38,11 @@ public interface PayrollService {
     );
 
     List<PayrollResponse> getMyPayrollHistory();
+
+    Page<PayrollResponse> getMonthlyPayrollPaginated(LocalDate payrollMonth,
+            PayrollStatus status, PaginationRequestDto paginationRequest, String search);
+
+    Page<PayrollResponse> getEmployeePayrollHistoryPaginated(Integer employeeId, PaginationRequestDto paginationRequest);
+
+    Page<PayrollResponse> getMyPayrollHistoryPaginated(PaginationRequestDto paginationRequest);
 }

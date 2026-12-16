@@ -1,5 +1,9 @@
 package com.hrms.backend.payroll.controller;
 
+import com.hrms.backend.common.dto.PaginationRequestDto;
+import com.hrms.backend.common.dto.PaginationResponseDto;
+import com.hrms.backend.common.util.PaginationUtils;
+
 import com.hrms.backend.payroll.dto.EmployeeSalaryCreateRequest;
 import com.hrms.backend.payroll.dto.EmployeeSalaryUpdateRequest;
 import com.hrms.backend.payroll.dto.EmployeeSalaryResponse;
@@ -85,5 +89,14 @@ public class EmployeeSalaryController {
         return ResponseEntity.ok(
                 employeeSalaryService.getMySalary()
         );
+    }
+
+    @GetMapping("/employee-salaries/paginated")
+    public ResponseEntity<PaginationResponseDto<EmployeeSalaryResponse>> getAllSalariesPaginated(@ModelAttribute PaginationRequestDto paginationRequest,
+            @RequestParam(defaultValue = "") String search) {
+
+        return ResponseEntity.ok(PaginationUtils.toResponse(
+                employeeSalaryService.getAllSalariesPaginated(paginationRequest, search)
+        ));
     }
 }

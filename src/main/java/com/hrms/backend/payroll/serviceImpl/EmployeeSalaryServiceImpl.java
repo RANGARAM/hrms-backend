@@ -1,5 +1,12 @@
 package com.hrms.backend.payroll.serviceImpl;
 
+import com.hrms.backend.common.dto.PaginationRequestDto;
+import com.hrms.backend.common.util.PaginationUtils;
+import com.hrms.backend.common.util.PaginationSearchUtils;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+
 import com.hrms.backend.common.exception.InvalidRequestException;
 import com.hrms.backend.common.exception.ResourceConflictException;
 import com.hrms.backend.common.exception.ResourceNotFoundException;
@@ -499,5 +506,21 @@ public class EmployeeSalaryServiceImpl implements EmployeeSalaryService {
 
                 salary.getUpdatedAt()
         );
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<EmployeeSalaryResponse> getAllSalariesPaginated(PaginationRequestDto paginationRequest, String search) {
+
+        authorizationService.requirePermission(
+                "SALARY_VIEW_ALL"
+        );
+
+        Pageable pageable = PaginationUtils.createPageable(paginationRequest, Sort.by(Sort.Direction.ASC, "employeeId", "salaryId"));
+
+        return employeeSalaryRepository
+                .searchPaginated(PaginationSearchUtils.containsPattern(search),
+                        authorizationService.hasPermission("EMPLOYEE_VIEW"), pageable)
+                .map(this::toResponse);
     }
 }

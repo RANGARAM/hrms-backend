@@ -1,5 +1,11 @@
 package com.hrms.backend.leave.serviceImpl;
 
+import com.hrms.backend.common.dto.PaginationRequestDto;
+import com.hrms.backend.common.util.PaginationUtils;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+
 import com.hrms.backend.attendance.entity.AttendanceRecord;
 import com.hrms.backend.attendance.enums.AttendanceStatus;
 import com.hrms.backend.attendance.repository.AttendanceRepository;
@@ -887,5 +893,44 @@ public class LeaveRequestServiceImpl implements LeaveRequestService {
 
                 leaveRequest.getUpdatedAt()
         );
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<LeaveRequestResponse> getMyLeaveRequestsPaginated(PaginationRequestDto paginationRequest) {
+
+        authorizationService.requirePermission(
+                "LEAVE_VIEW_SELF"
+        );
+
+        Employee employee = requireCurrentEmployee(false);
+
+        Pageable pageable = PaginationUtils.createPageable(paginationRequest, Sort.by(Sort.Direction.ASC, "leaveRequestId"));
+
+        return leaveRequestRepository
+                .findByEmployeeIdOrderByStartDateDesc(
+                        employee.getEmployeeId(), pageable
+                )
+                .map(this::toResponse);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<LeaveRequestResponse> getPendingTeamLeaveRequestsPaginated(PaginationRequestDto paginationRequest) {
+
+        authorizationService.requirePermission(
+                "LEAVE_REVIEW_TEAM"
+        );
+
+        Employee manager = requireCurrentEmployee(false);
+
+        Pageable pageable = PaginationUtils.createPageable(paginationRequest, Sort.unsorted());
+
+        return leaveRequestRepository
+                .findTeamLeaveRequestsByStatus(
+                        manager.getEmployeeId(),
+                        LeaveStatus.PENDING, pageable
+                )
+                .map(this::toResponse);
     }
 }
